@@ -1,0 +1,8 @@
+# 医学3D影像查看器依赖
+# 安装命令: pip install -r requirements.txt
+
+PyQt6>=6.2.0
+vtk>=9.0.0
+nibabel>=3.0.0
+numpy>=1.19.0
+pyinstaller>=5.0.0
