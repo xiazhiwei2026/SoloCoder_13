@@ -12,18 +12,33 @@ if(NOT CMAKE_BUILD_TYPE)
     set(CMAKE_BUILD_TYPE Release CACHE STRING "Build type" FORCE)
 endif()
 
-message(STATUS "Configuring MedicalImageViewer...")
+message(STATUS "========================================")
+message(STATUS "MedicalImageViewer Configuration")
+message(STATUS "========================================")
 message(STATUS "Build type: ${CMAKE_BUILD_TYPE}")
+message(STATUS "Generator: ${CMAKE_GENERATOR}")
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
-if(Qt5_FOUND)
-    message(STATUS "Qt5 found: ${Qt5_VERSION}")
-    message(STATUS "Qt5 Widgets include dirs: ${Qt5Widgets_INCLUDE_DIRS}")
+# Set Qt6 path (for MinGW)
+set(Qt6_DIR "D:/QT/6.2.3/mingw_64/lib/cmake/Qt6" CACHE PATH "Qt6 cmake directory")
+
+# Find Qt6
+find_package(Qt6 REQUIRED COMPONENTS 
+    Core 
+    Gui 
+    Widgets 
+    OpenGL 
+    OpenGLWidgets
+)
+
+if(Qt6_FOUND)
+    message(STATUS "Qt6 found: ${Qt6_VERSION}")
+    message(STATUS "Qt6 prefix: ${Qt6_PREFIX_PATH}")
 else()
-    message(FATAL_ERROR "Qt5 not found. Please set Qt5_DIR or CMAKE_PREFIX_PATH.")
+    message(FATAL_ERROR "Qt6 not found. Please set Qt6_DIR correctly.")
 endif()
 
-set(VTK_REQUIRED_COMPONENTS
+# Find VTK
+set(VTK_COMPONENTS
     CommonCore
     CommonDataModel
     CommonExecutionModel
@@ -39,13 +54,13 @@ set(VTK_REQUIRED_COMPONENTS
     GUISupportQt
 )
 
-find_package(VTK REQUIRED COMPONENTS ${VTK_REQUIRED_COMPONENTS})
+find_package(VTK REQUIRED COMPONENTS ${VTK_COMPONENTS})
 
 if(VTK_FOUND)
     message(STATUS "VTK found: ${VTK_VERSION}")
     message(STATUS "VTK include dirs: ${VTK_INCLUDE_DIRS}")
 else()
-    message(FATAL_ERROR "VTK not found. Please set VTK_DIR or CMAKE_PREFIX_PATH.")
+    message(FATAL_ERROR "VTK not found. Please install VTK with Qt support enabled.")
 endif()
 
 include(${VTK_USE_FILE})
@@ -59,20 +74,24 @@ set(HEADERS
     src/MainWindow.h
 )
 
-add_executable(${PROJECT_NAME} WIN32 ${SOURCES} ${HEADERS})
+add_executable(${PROJECT_NAME} ${SOURCES} ${HEADERS})
 
 target_include_directories(${PROJECT_NAME} PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/src
-    ${Qt5Widgets_INCLUDE_DIRS}
+    ${Qt6Core_INCLUDE_DIRS}
+    ${Qt6Gui_INCLUDE_DIRS}
+    ${Qt6Widgets_INCLUDE_DIRS}
+    ${Qt6OpenGL_INCLUDE_DIRS}
+    ${Qt6OpenGLWidgets_INCLUDE_DIRS}
     ${VTK_INCLUDE_DIRS}
 )
 
-target_compile_definitions(${PROJECT_NAME} PRIVATE
-    ${Qt5Widgets_DEFINITIONS}
-)
-
 target_link_libraries(${PROJECT_NAME} PRIVATE
-    Qt5::Widgets
+    Qt6::Core
+    Qt6::Gui
+    Qt6::Widgets
+    Qt6::OpenGL
+    Qt6::OpenGLWidgets
     ${VTK_LIBRARIES}
 )
 
@@ -86,9 +105,18 @@ endif()
 if(MSVC)
     target_compile_options(${PROJECT_NAME} PRIVATE /W3)
     set(CMAKE_EXE_LINKER_FLAGS_RELEASE "${CMAKE_EXE_LINKER_FLAGS_RELEASE} /OPT:REF /OPT:ICF")
+    set_target_properties(${PROJECT_NAME} PROPERTIES WIN32_EXECUTABLE TRUE)
 else()
     target_compile_options(${PROJECT_NAME} PRIVATE -Wall -Wextra)
 endif()
 
-message(STATUS "Configuration complete!")
+message(STATUS "========================================")
+message(STATUS "Configuration Complete!")
+message(STATUS "========================================")
 message(STATUS "To build, run: cmake --build . --config ${CMAKE_BUILD_TYPE}")
+message(STATUS "")
+message(STATUS "IMPORTANT: Make sure VTK is compiled with:")
+message(STATUS "  - Qt6 support enabled (VTK_GROUP_ENABLE_Qt=YES)")
+message(STATUS "  - Same compiler (MinGW or MSVC)")
+message(STATUS "  - Same build type (Release/Debug)")
+message(STATUS "========================================")

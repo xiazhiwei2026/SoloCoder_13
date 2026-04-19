@@ -1,398 +1,475 @@
-# 医学3D影像查看器 - 编译和使用指南
+# 医学3D影像查看器 - 编译指南 (Qt6 + MinGW + VTK)
 
-## 依赖项
+## 环境检测结果
 
-在编译此项目之前，需要安装以下依赖项：
+根据您的系统检测：
+- **Qt6 已安装**: `D:\QT\6.2.3\mingw_64`
+- **编译器**: MinGW (已包含在Qt安装中)
+- **VTK**: 未安装 (需要编译安装)
 
-### 1. Qt5
-- **版本要求**: Qt 5.15 或更高版本
-- **安装方式**: 
-  - 从 Qt 官网下载在线安装器: https://www.qt.io/download
-  - 安装时确保选择 `Qt Widgets` 模块
-  - 对于 Windows，推荐使用 MSVC 编译器版本
+## 第一步：准备编译环境
 
-### 2. VTK
-- **版本要求**: VTK 9.0 或更高版本
-- **必须启用的模块**:
-  - `VTK_Group_Qt` (如果使用CMake配置VTK)
-  - 或者手动启用: `GUISupportQt`, `ViewsQt`, `RenderingOpenGL2`, `RenderingVolumeOpenGL2`
-- **编译指南**:
-  1. 下载 VTK 源码: https://vtk.org/download/
-  2. 使用 CMake 配置:
-     - 设置 `VTK_GROUP_ENABLE_Qt=YES`
-     - 设置 `CMAKE_PREFIX_PATH` 指向 Qt5 安装目录
-     - 确保 `VTK_USE_GUISupportQt` 和 `VTK_USE_ViewsQt` 启用
-  3. 使用 Visual Studio 编译 (Release 模式)
+### 1.1 确认MinGW编译器路径
 
-### 3. CMake
-- **版本要求**: CMake 3.16 或更高版本
-- **下载地址**: https://cmake.org/download/
+您的MinGW编译器位于Qt安装目录中：
+```
+D:\QT\Tools\mingw900_64\bin
+```
 
-### 4. 编译器
-- **Windows**: Visual Studio 2019 或更高版本 (MSVC 编译器)
-- 确保安装了 "使用 C++ 的桌面开发" 工作负载
+或者可能在：
+```
+D:\QT\mingw900_64\bin
+```
 
-## 常见问题诊断
+请确认 `g++.exe` 存在于该目录中。
 
-### 问题1: `fatal error: QMainWindow: No such file or directory`
+### 1.2 添加MinGW到系统PATH (可选但推荐)
 
-**原因**: CMake 没有正确找到 Qt5，或者 Qt5 没有正确安装。
+将以下路径添加到系统环境变量PATH中：
+```
+D:\QT\Tools\mingw900_64\bin
+D:\QT\6.2.3\mingw_64\bin
+```
 
-**解决方案**:
+## 第二步：下载VTK源码
 
-#### 步骤1: 验证 Qt5 安装
-1. 打开命令提示符 (cmd) 或 PowerShell
-2. 检查 Qt5 安装目录，通常在:
-   - `C:\Qt\5.15.2\msvc2019_64` (64位)
-   - `C:\Qt\5.15.2\msvc2019` (32位)
-3. 确认 `include\QtWidgets\QMainWindow` 文件存在:
-   ```
-   dir C:\Qt\5.15.2\msvc2019_64\include\QtWidgets\QMainWindow
-   ```
+### 2.1 下载VTK
 
-#### 步骤2: 设置环境变量 (推荐)
-创建或编辑系统环境变量:
+访问VTK官网下载页面：
+https://vtk.org/download/
 
-**变量名**: `Qt5_DIR`
-**变量值**: `C:\Qt\5.15.2\msvc2019_64\lib\cmake\Qt5`
+或者直接下载：
+- **推荐版本**: VTK 9.2.6 或更高版本
+- **下载地址**: https://www.vtk.org/files/release/9.2/VTK-9.2.6.zip
 
-**变量名**: `VTK_DIR`
-**变量值**: `C:\VTK\build\lib\cmake\vtk-9.3` (根据你的VTK版本调整)
+### 2.2 解压VTK源码
 
-**变量名**: `CMAKE_PREFIX_PATH`
-**变量值**: `C:\Qt\5.15.2\msvc2019_64;C:\VTK\build`
+将下载的VTK源码解压到一个目录，例如：
+```
+D:\VTK\src          # 源码目录
+D:\VTK\build        # 构建目录
+D:\VTK\install      # 安装目录
+```
 
-#### 步骤3: 在 CMake 命令中显式指定路径
-如果环境变量设置不起作用，可以在 cmake 命令中显式指定:
+## 第三步：使用CMake配置VTK
+
+### 3.1 创建构建目录
 
 ```powershell
-cmake .. -G "Visual Studio 16 2019" -A x64 `
-    -DCMAKE_PREFIX_PATH="C:/Qt/5.15.2/msvc2019_64;C:/VTK/build" `
-    -DQt5_DIR="C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5" `
-    -DVTK_DIR="C:/VTK/build/lib/cmake/vtk-9.3"
+mkdir D:\VTK\build
+mkdir D:\VTK\install
 ```
 
-### 问题2: VTK 找不到 Qt5
+### 3.2 使用CMake GUI配置 (推荐)
 
-**原因**: VTK 编译时没有启用 Qt 支持，或者 Qt 路径配置错误。
+1. 打开 **CMake GUI** (已包含在Qt安装中: `D:\QT\Tools\CMake_64\bin\cmake-gui.exe`)
 
-**解决方案**:
+2. 设置源码和构建目录：
+   - **Where is the source code**: `D:/VTK/src`
+   - **Where to build the binaries**: `D:/VTK/build`
 
-#### 重新配置 VTK:
-1. 删除 VTK 构建目录，重新创建
-2. 使用 CMake GUI 或命令行配置 VTK:
-   ```powershell
-   cmake .. -G "Visual Studio 16 2019" -A x64 `
-       -DCMAKE_PREFIX_PATH="C:/Qt/5.15.2/msvc2019_64" `
-       -DVTK_GROUP_ENABLE_Qt=YES `
-       -DVTK_USE_GUISupportQt=ON `
-       -DVTK_USE_ViewsQt=ON `
-       -DBUILD_SHARED_LIBS=ON `
-       -DCMAKE_BUILD_TYPE=Release
-   ```
-3. 使用 Visual Studio 编译 VTK (Release 模式)
+3. 点击 **Configure** 按钮
 
-### 问题3: 链接错误 - 找不到 Qt5::Widgets
+4. 选择生成器：
+   - 选择 **MinGW Makefiles**
+   - 或者 **Ninja** (如果已安装)
+   - 选择 "Specify native compilers"
 
-**原因**: 链接器找不到 Qt5 的库文件。
+5. 指定编译器路径：
+   - **C compiler**: `D:/QT/Tools/mingw900_64/bin/gcc.exe`
+   - **C++ compiler**: `D:/QT/Tools/mingw900_64/bin/g++.exe`
+   - **Fortran**: 可选，留空即可
 
-**解决方案**:
-1. 确认使用的是相同的编译器 (都是 MSVC 2019 64位)
-2. 确认 Qt5 和 VTK 都使用相同的构建配置 (都是 Release 或都是 Debug)
-3. 将 Qt5 的 bin 目录添加到 PATH:
-   ```powershell
-   set PATH=C:\Qt\5.15.2\msvc2019_64\bin;%PATH%
-   ```
+6. 点击 **Finish** 开始第一次配置
 
-### 问题4: `QVTKOpenGLNativeWidget` 找不到
+### 3.3 配置VTK选项
 
-**原因**: 不同版本的 VTK 使用不同的 Qt 组件名称。
+第一次配置完成后，需要设置以下关键选项：
 
-**解决方案**:
-根据你的 VTK 版本，可能需要修改 `MainWindow.h` 中的包含语句:
+#### 必需的配置项：
 
-**VTK 9.0+**: 使用 `QVTKOpenGLNativeWidget` (当前配置)
-```cpp
-#include <QVTKOpenGLNativeWidget.h>
+| 选项名 | 值 | 说明 |
+|--------|-----|------|
+| `CMAKE_BUILD_TYPE` | `Release` | 构建类型 |
+| `CMAKE_INSTALL_PREFIX` | `D:/VTK/install` | 安装目录 |
+| `BUILD_SHARED_LIBS` | `ON` | 构建共享库(DLL) |
+| `VTK_GROUP_ENABLE_Qt` | `YES` | 启用Qt支持 |
+| `VTK_USE_GUISupportQt` | `ON` | 启用Qt GUI支持 |
+| `VTK_USE_ViewsQt` | `ON` | 启用Qt Views |
+| `VTK_MODULE_ENABLE_VTK_GUISupportQt` | `YES` | 启用Qt GUI模块 |
+| `VTK_MODULE_ENABLE_VTK_ViewsQt` | `YES` | 启用Qt Views模块 |
+| `VTK_MODULE_ENABLE_VTK_RenderingOpenGL2` | `YES` | 启用OpenGL2渲染 |
+| `VTK_MODULE_ENABLE_VTK_RenderingVolumeOpenGL2` | `YES` | 启用体渲染 |
+| `VTK_MODULE_ENABLE_VTK_IOImage` | `YES` | 启用图像IO |
+| `VTK_MODULE_ENABLE_VTK_ImagingCore` | `YES` | 启用图像处理 |
+
+#### Qt6特定配置：
+
+| 选项名 | 值 |
+|--------|-----|
+| `VTK_QT_VERSION` | `6` |
+| `Qt6_DIR` | `D:/QT/6.2.3/mingw_64/lib/cmake/Qt6` |
+
+#### 推荐启用的模块：
+
+```
+VTK_MODULE_ENABLE_VTK_CommonCore = YES
+VTK_MODULE_ENABLE_VTK_CommonDataModel = YES
+VTK_MODULE_ENABLE_VTK_CommonExecutionModel = YES
+VTK_MODULE_ENABLE_VTK_FiltersGeneral = YES
+VTK_MODULE_ENABLE_VTK_IOImage = YES
+VTK_MODULE_ENABLE_VTK_ImagingCore = YES
+VTK_MODULE_ENABLE_VTK_InteractionStyle = YES
+VTK_MODULE_ENABLE_VTK_RenderingCore = YES
+VTK_MODULE_ENABLE_VTK_RenderingOpenGL2 = YES
+VTK_MODULE_ENABLE_VTK_RenderingFreeType = YES
+VTK_MODULE_ENABLE_VTK_RenderingVolume = YES
+VTK_MODULE_ENABLE_VTK_RenderingVolumeOpenGL2 = YES
+VTK_MODULE_ENABLE_VTK_GUISupportQt = YES
+VTK_MODULE_ENABLE_VTK_ViewsQt = YES
 ```
 
-**VTK 8.x**: 可能需要使用 `QVTKOpenGLWidget`
-```cpp
-#include <QVTKOpenGLWidget.h>
+### 3.4 再次配置和生成
+
+1. 设置完所有选项后，点击 **Configure** 按钮
+2. 如果没有红色错误，点击 **Generate** 按钮
+3. 如果有红色错误，检查并修复后再次点击 **Configure**
+
+### 常见配置问题解决：
+
+#### 问题1: 找不到Qt6
+确保正确设置：
+```
+Qt6_DIR = D:/QT/6.2.3/mingw_64/lib/cmake/Qt6
 ```
 
-## 详细构建步骤 (Windows)
+#### 问题2: 找不到OpenGL
+确保系统已安装OpenGL驱动。通常Windows系统已自带。
 
-### 方法1: 使用 Visual Studio 2019/2022 (推荐)
+#### 问题3: 编译器不兼容
+确保使用的是MinGW编译器，而不是MSVC。
 
-#### 步骤1: 设置环境
-打开 "x64 Native Tools Command Prompt for Visual Studio 2019"
+## 第四步：编译VTK
 
-#### 步骤2: 设置 Qt 和 VTK 路径
+### 4.1 使用命令行编译
+
+打开PowerShell或命令提示符，进入构建目录：
+
 ```powershell
-# 设置 Qt5 路径 (根据你的安装调整)
-set Qt5_DIR=C:\Qt\5.15.2\msvc2019_64\lib\cmake\Qt5
-
-# 设置 VTK 路径 (根据你的安装调整)
-set VTK_DIR=C:\VTK\build\lib\cmake\vtk-9.3
-
-# 将 Qt5 bin 添加到 PATH
-set PATH=C:\Qt\5.15.2\msvc2019_64\bin;%PATH%
-set PATH=C:\VTK\build\bin\Release;%PATH%
+cd D:\VTK\build
 ```
 
-#### 步骤3: 创建构建目录
+如果使用 **MinGW Makefiles**：
+```powershell
+mingw32-make -j8
+```
+
+如果使用 **Ninja**：
+```powershell
+ninja
+```
+
+> `-j8` 表示使用8个线程并行编译，可以根据CPU核心数调整
+
+### 4.2 安装VTK
+
+编译完成后，安装到指定目录：
+
+```powershell
+mingw32-make install
+# 或
+ninja install
+```
+
+这将把VTK安装到 `D:\VTK\install` 目录。
+
+### 4.3 设置VTK环境变量
+
+编译安装完成后，设置以下环境变量：
+
+**用户变量：**
+```
+VTK_DIR = D:\VTK\install\lib\cmake\vtk-9.2
+```
+
+**系统PATH：**
+```
+D:\VTK\install\bin
+```
+
+## 第五步：编译医学影像查看器
+
+### 5.1 创建构建目录
+
 ```powershell
 cd C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13
 mkdir build
 cd build
 ```
 
-#### 步骤4: 运行 CMake 配置
+### 5.2 配置项目
+
+#### 使用命令行配置：
+
 ```powershell
-cmake .. -G "Visual Studio 16 2019" -A x64
+cmake .. -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
 ```
 
-#### 步骤5: 编译项目
+或者显式指定路径：
+
 ```powershell
-cmake --build . --config Release
+cmake .. -G "MinGW Makefiles" `
+    -DCMAKE_BUILD_TYPE=Release `
+    -DQt6_DIR="D:/QT/6.2.3/mingw_64/lib/cmake/Qt6" `
+    -DVTK_DIR="D:/VTK/install/lib/cmake/vtk-9.2"
 ```
 
-#### 步骤6: 运行程序
+#### 配置成功的输出示例：
+
+```
+-- ========================================
+-- MedicalImageViewer Configuration
+-- ========================================
+-- Build type: Release
+-- Generator: MinGW Makefiles
+-- Qt6 found: 6.2.3
+-- Qt6 prefix: D:/QT/6.2.3/mingw_64
+-- VTK found: 9.2.6
+-- VTK include dirs: D:/VTK/install/include/vtk-9.2
+-- ========================================
+-- Configuration Complete!
+-- ========================================
+```
+
+### 5.3 编译项目
+
 ```powershell
-.\Release\MedicalImageViewer.exe
+mingw32-make -j8
+# 或
+ninja
 ```
 
-### 方法2: 使用 CMake GUI
+### 5.4 查找编译结果
 
-#### 步骤1: 打开 CMake GUI
-- 设置 "Where is the source code": `C:/Users/DELL/Downloads/SoloCoder0to1/SoloCoder_13`
-- 设置 "Where to build the binaries": `C:/Users/DELL/Downloads/SoloCoder0to1/SoloCoder_13/build`
-
-#### 步骤2: 配置
-- 点击 "Configure" 按钮
-- 选择 "Visual Studio 16 2019" 和 "x64" 平台
-- 如果提示找不到 Qt5 或 VTK，手动设置:
-  - `Qt5_DIR`: `C:/Qt/5.15.2/msvc2019_64/lib/cmake/Qt5`
-  - `VTK_DIR`: `C:/VTK/build/lib/cmake/vtk-9.3`
-
-#### 步骤3: 生成
-- 点击 "Generate" 按钮
-- 点击 "Open Project" 打开 Visual Studio
-
-#### 步骤4: 编译
-- 在 Visual Studio 中选择 "Release" 配置
-- 右键点击 "MedicalImageViewer" 项目，选择 "Set as StartUp Project"
-- 按 F5 或点击 "Local Windows Debugger" 运行
-
-## 验证环境的快速测试
-
-创建一个简单的测试文件来验证 Qt 是否正确配置:
-
-### test_qt.cpp
-```cpp
-#include <QApplication>
-#include <QLabel>
-#include <iostream>
-
-int main(int argc, char *argv[]) {
-    QApplication app(argc, argv);
-    QLabel label("Qt 测试成功!");
-    label.show();
-    std::cout << "Qt 版本: " << QT_VERSION_STR << std::endl;
-    return app.exec();
-}
+编译成功后，可执行文件位于：
+```
+build\MedicalImageViewer.exe
 ```
 
-### CMakeLists.txt (测试用)
-```cmake
-cmake_minimum_required(VERSION 3.16)
-project(TestQt)
+## 第六步：运行程序
 
-set(CMAKE_CXX_STANDARD 17)
-set(CMAKE_AUTOMOC ON)
+### 6.1 复制依赖DLL
 
-find_package(Qt5 REQUIRED COMPONENTS Widgets)
+运行程序前，需要将以下DLL复制到程序目录：
 
-add_executable(test_qt WIN32 test_qt.cpp)
-target_link_libraries(test_qt PRIVATE Qt5::Widgets)
+#### Qt6 DLLs (从 `D:\QT\6.2.3\mingw_64\bin`):
+```
+Qt6Core.dll
+Qt6Gui.dll
+Qt6Widgets.dll
+Qt6OpenGL.dll
+Qt6OpenGLWidgets.dll
+libgcc_s_seh-1.dll
+libstdc++-6.dll
+libwinpthread-1.dll
 ```
 
-如果这个测试程序能够编译和运行，说明 Qt5 配置正确。
+#### VTK DLLs (从 `D:\VTK\install\bin`):
+```
+所有 vtk*.dll 文件
+```
 
-## 运行时依赖
+### 6.2 或者使用 windeployqt (推荐)
 
-程序运行时需要以下 DLL 文件:
+Qt提供了自动部署工具：
 
-### Qt5 DLLs (从 `C:\Qt\5.15.2\msvc2019_64\bin`):
-- Qt5Core.dll
-- Qt5Gui.dll
-- Qt5Widgets.dll
-- Qt5OpenGL.dll
-
-### VTK DLLs (从 `C:\VTK\build\bin\Release`):
-- 所有 `vtk*.dll` 文件
-
-### 部署方法1: 复制 DLL 到程序目录
-将所有需要的 DLL 文件复制到 `MedicalImageViewer.exe` 所在目录。
-
-### 部署方法2: 使用 windeployqt (Qt 工具)
 ```powershell
-cd C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13\build\Release
-C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe MedicalImageViewer.exe
+cd C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13\build
+
+# 使用windeployqt自动复制Qt依赖
+D:\QT\6.2.3\mingw_64\bin\windeployqt.exe MedicalImageViewer.exe
+
+# 手动复制VTK DLL
+copy D:\VTK\install\bin\*.dll .
 ```
 
-这会自动复制所有 Qt 依赖的 DLL 文件。
+### 6.3 运行程序
 
-## 获取测试数据
-
-### 方法1: 使用 Python 创建测试数据
-
-安装 nibabel 库:
-```powershell
-pip install nibabel numpy
-```
-
-创建测试数据脚本 (`create_test_data.py`):
-```python
-import nibabel as nib
-import numpy as np
-import os
-
-# 创建输出目录
-os.makedirs('test_data', exist_ok=True)
-
-# 创建一个简单的 3D 球体数据
-data = np.zeros((100, 100, 100), dtype=np.int16)
-
-# 创建多个球体
-x, y, z = np.ogrid[-50:50, -50:50, -50:50]
-
-# 大球体
-mask1 = x**2 + y**2 + z**2 <= 30**2
-data[mask1] = 500
-
-# 中球体
-mask2 = x**2 + (y-20)**2 + z**2 <= 15**2
-data[mask2] = 1000
-
-# 小球体
-mask3 = (x+25)**2 + y**2 + z**2 <= 10**2
-data[mask3] = 1500
-
-# 添加一些噪点
-data = data + np.random.normal(0, 30, data.shape).astype(np.int16)
-
-# 创建 NIfTI 图像 (使用标准的仿射矩阵)
-affine = np.eye(4)
-affine[0, 0] = 1.0  # x 方向体素大小
-affine[1, 1] = 1.0  # y 方向体素大小
-affine[2, 2] = 1.0  # z 方向体素大小
-
-img = nib.Nifti1Image(data, affine)
-
-# 保存为 .nii.gz 文件
-output_path = 'test_data/test_image.nii.gz'
-nib.save(img, output_path)
-
-print(f"测试数据已创建: {output_path}")
-print(f"图像尺寸: {data.shape}")
-print(f"体素值范围: {data.min()} - {data.max()}")
-```
-
-运行脚本:
-```powershell
-python create_test_data.py
-```
-
-### 方法2: 下载公开数据集
-- **TCIA (癌症影像档案)**: https://www.cancerimagingarchive.net/
-- **OpenNeuro**: https://openneuro.org/
-- **ABIDE 数据集**: http://fcon_1000.projects.nitrc.org/indi/abide/
-
-## 完整的构建和运行流程 (示例)
-
-假设你使用以下路径:
-- Qt5: `C:\Qt\5.15.2\msvc2019_64`
-- VTK (构建目录): `C:\VTK\build`
-- 项目目录: `C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13`
-
-### 步骤1: 打开 Visual Studio 命令提示符
-开始菜单 -> Visual Studio 2019 -> x64 Native Tools Command Prompt for VS 2019
-
-### 步骤2: 设置环境变量
-```powershell
-set Qt5_DIR=C:\Qt\5.15.2\msvc2019_64\lib\cmake\Qt5
-set VTK_DIR=C:\VTK\build\lib\cmake\vtk-9.3
-set PATH=C:\Qt\5.15.2\msvc2019_64\bin;C:\VTK\build\bin\Release;%PATH%
-```
-
-### 步骤3: 配置和构建
-```powershell
-cd C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13
-if exist build rmdir /s /q build
-mkdir build
-cd build
-cmake .. -G "Visual Studio 16 2019" -A x64
-cmake --build . --config Release
-```
-
-### 步骤4: 部署依赖
-```powershell
-cd Release
-C:\Qt\5.15.2\msvc2019_64\bin\windeployqt.exe MedicalImageViewer.exe
-
-# 复制 VTK DLLs (根据需要调整路径)
-copy C:\VTK\build\bin\Release\*.dll .
-```
-
-### 步骤5: 运行程序
 ```powershell
 .\MedicalImageViewer.exe
 ```
 
-## 故障排除清单
+## 快速构建脚本
 
-如果仍然遇到问题，请检查以下各项:
+您可以创建以下PowerShell脚本自动构建：
 
-### 1. 编译器一致性
-- [ ] Qt5 使用的编译器与 Visual Studio 版本一致 (都是 MSVC 2019)
-- [ ] VTK 使用的编译器与 Visual Studio 版本一致
-- [ ] 所有组件都使用相同的架构 (都是 x64)
+### build_project.ps1
 
-### 2. 构建配置一致性
-- [ ] Qt5 是 Release 版本
-- [ ] VTK 是 Release 版本
-- [ ] 项目构建为 Release 版本
+```powershell
+# 设置环境变量
+$env:Path = "D:\QT\Tools\mingw900_64\bin;D:\QT\6.2.3\mingw_64\bin;D:\VTK\install\bin;" + $env:Path
+$env:Qt6_DIR = "D:\QT\6.2.3\mingw_64\lib\cmake\Qt6"
+$env:VTK_DIR = "D:\VTK\install\lib\cmake\vtk-9.2"
 
-### 3. 路径配置
-- [ ] Qt5_DIR 指向 `lib\cmake\Qt5` 目录
-- [ ] VTK_DIR 指向 `lib\cmake\vtk-x.x` 目录
-- [ ] PATH 包含 Qt5 和 VTK 的 bin 目录
+# 项目目录
+$projectDir = "C:\Users\DELL\Downloads\SoloCoder0to1\SoloCoder_13"
+$buildDir = Join-Path $projectDir "build"
 
-### 4. VTK 配置
-- [ ] VTK 编译时启用了 `VTK_GROUP_ENABLE_Qt`
-- [ ] VTK 编译时启用了 `GUISupportQt` 和 `ViewsQt`
-- [ ] VTK 使用相同的 Qt5 版本
+# 创建构建目录
+if (-not (Test-Path $buildDir)) {
+    New-Item -ItemType Directory -Path $buildDir | Out-Null
+}
 
-### 5. CMake 输出检查
-在 CMake 配置时，检查输出中是否有:
-- `Qt5 found: 5.15.2` (或类似)
-- `Qt5 Widgets include dirs: ...`
-- `VTK found: 9.3.0` (或类似)
-- `Configuration complete!`
+# 进入构建目录
+Set-Location $buildDir
 
-如果看到任何 `NOTFOUND` 或错误信息，请先解决这些问题。
+# 配置
+Write-Host "Configuring project..." -ForegroundColor Green
+cmake .. -G "MinGW Makefiles" -DCMAKE_BUILD_TYPE=Release
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Configuration failed!" -ForegroundColor Red
+    exit 1
+}
+
+# 编译
+Write-Host "Building project..." -ForegroundColor Green
+mingw32-make -j8
+
+if ($LASTEXITCODE -ne 0) {
+    Write-Host "Build failed!" -ForegroundColor Red
+    exit 1
+}
+
+Write-Host "Build successful!" -ForegroundColor Green
+Write-Host "Executable: $buildDir\MedicalImageViewer.exe" -ForegroundColor Cyan
+```
+
+## 故障排除
+
+### 问题1: CMake找不到Qt6
+
+**症状：**
+```
+CMake Error at CMakeLists.txt:25 (find_package):
+  By not providing "FindQt6.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "Qt6", but
+  CMake did not find one.
+```
+
+**解决方案：**
+1. 确保Qt6已正确安装
+2. 显式指定Qt6_DIR：
+```powershell
+cmake .. -DQt6_DIR="D:/QT/6.2.3/mingw_64/lib/cmake/Qt6"
+```
+
+### 问题2: CMake找不到VTK
+
+**症状：**
+```
+CMake Error at CMakeLists.txt:57 (find_package):
+  By not providing "FindVTK.cmake" in CMAKE_MODULE_PATH this project has
+  asked CMake to find a package configuration file provided by "VTK", but
+  CMake did not find one.
+```
+
+**解决方案：**
+1. 确保VTK已编译安装
+2. 设置VTK_DIR环境变量或显式指定：
+```powershell
+cmake .. -DVTK_DIR="D:/VTK/install/lib/cmake/vtk-9.2"
+```
+
+### 问题3: 编译错误 - undefined reference to vtk...
+
+**原因：** VTK库未正确链接或版本不匹配。
+
+**解决方案：**
+1. 确保VTK和项目使用相同的编译器 (都是MinGW)
+2. 确保VTK和项目使用相同的构建类型 (都是Release)
+3. 确保VTK编译时启用了Qt支持
+
+### 问题4: 运行时缺少DLL
+
+**症状：** 程序启动时提示缺少DLL文件。
+
+**解决方案：**
+1. 使用windeployqt工具：
+```powershell
+windeployqt.exe MedicalImageViewer.exe
+```
+
+2. 手动复制所有需要的DLL到程序目录
+
+### 问题5: VTK编译时找不到Qt6
+
+**解决方案：**
+在CMake配置VTK时，确保正确设置：
+```
+VTK_QT_VERSION = 6
+Qt6_DIR = D:/QT/6.2.3/mingw_64/lib/cmake/Qt6
+VTK_GROUP_ENABLE_Qt = YES
+```
+
+## 验证安装清单
+
+### 编译前检查：
+- [ ] Qt6 6.2.3 已安装在 `D:\QT\6.2.3\mingw_64`
+- [ ] MinGW编译器可执行 (g++.exe存在)
+- [ ] VTK源码已下载并解压
+- [ ] CMake 3.16+ 已安装
+
+### VTK编译检查：
+- [ ] CMake配置无红色错误
+- [ ] `VTK_GROUP_ENABLE_Qt` = YES
+- [ ] `Qt6_DIR` 正确设置
+- [ ] 编译成功 (无错误)
+- [ ] 安装成功 (D:\VTK\install 目录存在)
+
+### 项目编译检查：
+- [ ] CMake能找到Qt6
+- [ ] CMake能找到VTK
+- [ ] 编译成功
+- [ ] 可执行文件生成
+
+### 运行检查：
+- [ ] 所有DLL已复制
+- [ ] 程序能正常启动
+- [ ] 能打开NIfTI文件
+- [ ] 3D渲染正常显示
+- [ ] 鼠标交互正常 (旋转、缩放)
+- [ ] 还原按钮功能正常
+
+## 替代方案：使用预编译的VTK
+
+如果编译VTK遇到困难，可以尝试：
+
+### 方案1: 使用conda安装VTK (Python)
+
+```powershell
+conda install -c conda-forge vtk
+```
+
+但这是Python版本，不适合C++项目。
+
+### 方案2: 下载预编译的VTK
+
+有些第三方提供预编译的VTK二进制包，但需要确保：
+- 使用相同的编译器 (MinGW)
+- 使用相同的Qt版本
+- 启用了Qt支持
+
+**注意：** 预编译包通常使用MSVC编译器，与您的MinGW环境不兼容。建议自己编译。
 
 ## 技术支持
 
-如果按照以上步骤仍然无法解决问题，请提供以下信息:
+如果遇到问题，请提供以下信息：
 
-1. **操作系统版本**: Windows 10/11, 版本号
-2. **Visual Studio 版本**: 2019/2022, 具体版本号
-3. **Qt5 版本**: 例如 5.15.2, 编译器版本 (msvc2019_64)
-4. **VTK 版本**: 例如 9.3.0
-5. **CMake 输出**: 完整的 cmake 配置输出
-6. **编译错误**: 完整的错误信息
+1. **Qt版本**: 6.2.3 (已知)
+2. **编译器**: MinGW (已知)
+3. **VTK版本**: ?
+4. **CMake输出**: 完整的配置输出
+5. **编译错误**: 完整的错误信息
 
 这些信息将帮助快速定位和解决问题。

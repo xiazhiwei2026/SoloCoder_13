@@ -12,6 +12,7 @@
 #include <QMenu>
 #include <QAction>
 #include <QMessageBox>
+#include <QVTKOpenGLNativeWidget.h>
 
 #include <vtkSmartPointer.h>
 #include <vtkRenderWindow.h>
@@ -21,8 +22,7 @@
 #include <vtkNIFTIImageReader.h>
 #include <vtkImageData.h>
 #include <vtkVolume.h>
-#include <vtkVolumeRayCastCompositeFunction.h>
-#include <vtkVolumeRayCastMapper.h>
+#include <vtkGPUVolumeRayCastMapper.h>
 #include <vtkColorTransferFunction.h>
 #include <vtkPiecewiseFunction.h>
 #include <vtkVolumeProperty.h>
@@ -30,7 +30,7 @@
 #include <vtkAxesActor.h>
 #include <vtkOrientationMarkerWidget.h>
 #include <vtkGenericOpenGLRenderWindow.h>
-#include <QVTKOpenGLNativeWidget.h>
+#include <vtkAutoInit.h>
 
 class MainWindow : public QMainWindow
 {
@@ -66,7 +66,7 @@ private:
     
     vtkSmartPointer<vtkNIFTIImageReader> niftiReader;
     vtkSmartPointer<vtkVolume> volume;
-    vtkSmartPointer<vtkVolumeRayCastMapper> volumeMapper;
+    vtkSmartPointer<vtkGPUVolumeRayCastMapper> volumeMapper;
     vtkSmartPointer<vtkVolumeProperty> volumeProperty;
     vtkSmartPointer<vtkColorTransferFunction> colorTransferFunction;
     vtkSmartPointer<vtkPiecewiseFunction> opacityTransferFunction;

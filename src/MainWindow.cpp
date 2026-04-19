@@ -5,6 +5,8 @@ VTK_MODULE_INIT(vtkRenderingOpenGL2);
 VTK_MODULE_INIT(vtkInteractionStyle);
 VTK_MODULE_INIT(vtkRenderingVolumeOpenGL2);
 VTK_MODULE_INIT(vtkRenderingFreeType);
+VTK_MODULE_INIT(vtkRenderingUI);
+VTK_MODULE_INIT(vtkGUISupportQt);
 
 MainWindow::MainWindow(QWidget *parent)
     : QMainWindow(parent)
@@ -172,13 +174,10 @@ void MainWindow::setupVolumeRendering(vtkSmartPointer<vtkImageData> imageData)
     volumeProperty->SetDiffuse(0.6);
     volumeProperty->SetSpecular(0.2);
     
-    vtkSmartPointer<vtkVolumeRayCastCompositeFunction> compositeFunction = 
-        vtkSmartPointer<vtkVolumeRayCastCompositeFunction>::New();
-    
-    volumeMapper = vtkSmartPointer<vtkVolumeRayCastMapper>::New();
+    volumeMapper = vtkSmartPointer<vtkGPUVolumeRayCastMapper>::New();
     volumeMapper->SetInputData(imageData);
-    volumeMapper->SetVolumeRayCastFunction(compositeFunction);
     volumeMapper->SetSampleDistance(1.0);
+    volumeMapper->AutoAdjustSampleDistancesOn();
     
     if (volume) {
         renderer->RemoveVolume(volume);
