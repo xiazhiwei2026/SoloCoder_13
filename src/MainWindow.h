@@ -30,7 +30,7 @@
 #include <vtkAxesActor.h>
 #include <vtkOrientationMarkerWidget.h>
 #include <vtkGenericOpenGLRenderWindow.h>
-#include <QVTKOpenGLWidget.h>
+#include <QVTKOpenGLNativeWidget.h>
 
 class MainWindow : public QMainWindow
 {
@@ -58,7 +58,7 @@ private:
     QPushButton *openButton;
     QPushButton *resetButton;
     
-    QVTKOpenGLWidget *vtkWidget;
+    QVTKOpenGLNativeWidget *vtkWidget;
     vtkSmartPointer<vtkGenericOpenGLRenderWindow> renderWindow;
     vtkSmartPointer<vtkRenderer> renderer;
     vtkSmartPointer<vtkRenderWindowInteractor> interactor;

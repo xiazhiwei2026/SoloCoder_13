@@ -42,7 +42,7 @@ void MainWindow::setupUI()
     
     mainLayout->addLayout(buttonLayout);
     
-    vtkWidget = new QVTKOpenGLWidget(this);
+    vtkWidget = new QVTKOpenGLNativeWidget(this);
     mainLayout->addWidget(vtkWidget);
     
     statusBar()->showMessage("就绪 - 请打开一个NIfTI文件 (.nii.gz)");
